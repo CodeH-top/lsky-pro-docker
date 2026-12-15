@@ -229,8 +229,8 @@
                     syncQueueActions();
                     setStatus(data, UPLOAD_WAITING);
 
-                    // 如果来源是否为粘贴，判断是否需要直接上传
-                    if (data.from === 'paste' && pastedAction === '{{ \App\Enums\PastedAction::Upload }}') {
+                    // 自动直接上传（拖拽、选文件、粘贴均免二次确认）
+                    if (true) {
                         queue[guid].submit();
                     }
                 };

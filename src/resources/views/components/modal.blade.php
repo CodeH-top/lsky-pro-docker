@@ -52,7 +52,7 @@
                     <x-loading-spin />
                 </div>
 
-                <div class="w-full" x-show="! $store.modal.isLoading('{{ $id }}')">
+                <div class="w-full" style="max-height: 82vh; overflow-y: auto;" x-show="! $store.modal.isLoading('{{ $id }}')">
                     {{ $slot ?? '' }}
                 </div>
             </div>

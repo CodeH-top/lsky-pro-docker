@@ -594,7 +594,31 @@
     {{-- 图片墙改成随内容长高、由整页滚动承载（手机地址栏才能收起）。
          -mb-14 抵消布局容器的 pb-14（56px）：不留底栏、图片直接铺到页面底。
          注意：这里不能再有 overflow-hidden —— 弹窗/遮罩已是 fixed，不需要它裁切。--}}
+    <div id="album-tabs-bar" class="relative z-[3] flex items-center justify-between gap-2 px-3 py-2 bg-surface border-b border-line overflow-x-auto text-sm">
+        <div class="flex items-center gap-2">
+            <button type="button" data-mode="grouped" class="album-tab-btn wf-tab-btn wf-tab-active">
+                <i class="fas fa-images wf-icon"></i>瀑布流视图
+            </button>
+            <button type="button" data-mode="native" class="album-tab-btn wf-tab-btn">
+                <i class="fas fa-th wf-icon"></i>默认视图
+            </button>
+            <span class="text-ink-3 opacity-40 select-none">|</span>
+            <div id="album-pills" class="flex items-center gap-2"></div>
+        </div>
+        <div id="wf-bulk-bar" style="display:none;" class="flex items-center gap-2 shrink-0">
+            <span id="wf-selected-count" class="text-xs text-brand font-semibold">已选 0 张</span>
+            <button type="button" id="wf-bulk-move" class="wf-bulk-btn wf-bulk-primary"><i class="fas fa-folder-plus wf-icon"></i>移动到相册</button>
+            <button type="button" id="wf-bulk-delete" class="wf-bulk-btn wf-bulk-danger"><i class="fas fa-trash-alt wf-icon"></i>删除</button>
+            <button type="button" id="wf-bulk-clear" class="wf-bulk-btn">取消选择</button>
+        </div>
+    </div>
     <div class="relative -mb-14">
+        <!-- Immich-style grouped albums waterfall -->
+        <div id="albums-waterfall-scroll" class="relative py-4 px-1 pb-20">
+            <div id="albums-waterfall-root" class="space-y-5">
+                <div class="text-center text-ink-3 py-12 text-sm">正在加载相册瀑布流...</div>
+            </div>
+        </div>
         <!-- content -->
         {{-- 原来是 absolute inset-0 + overflow-y-scroll 的自滚容器；改成普通块随内容长高，
              无限加载由 utils.infiniteScroll(..., {root:'window'}) 跟随整页滚动 --}}
@@ -4022,5 +4046,461 @@
             })();
             /* MENU-GUARD-END */
         </script>
+    @endpush
+    @push('styles')
+    <style>
+        .wf-icon { margin-right: 6px !important; }
+        .wf-tab-btn {
+            flex-shrink: 0; display: inline-flex; align-items: center;
+            padding: 5px 12px; border-radius: 9999px; font-size: 13px; cursor: pointer;
+            background: var(--lsky-surface-2, #f3f4f6) !important;
+            color: var(--lsky-ink-2, #374151) !important;
+            border: 1px solid var(--lsky-line, #d1d5db) !important;
+            transition: all .15s ease;
+        }
+        .wf-tab-btn:hover { opacity: .9; }
+        .wf-tab-btn.wf-tab-active {
+            background: #3b82f6 !important; color: #ffffff !important; border-color: #3b82f6 !important;
+            font-weight: 500; box-shadow: 0 1px 3px rgba(59,130,246,.3);
+        }
+        .wf-pill-btn {
+            flex-shrink: 0; display: inline-flex; align-items: center;
+            padding: 4px 10px; border-radius: 9999px; font-size: 12px; cursor: pointer;
+            background: var(--lsky-surface-2, #ffffff) !important;
+            color: var(--lsky-ink-2, #374151) !important;
+            border: 1px solid var(--lsky-line, #e5e7eb) !important;
+        }
+        .wf-pill-btn:hover { border-color: #60a5fa !important; color: #3b82f6 !important; }
+        .wf-bulk-btn {
+            display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 6px;
+            font-size: 12px; cursor: pointer;
+            background: var(--lsky-surface-2, #ffffff) !important;
+            color: var(--lsky-ink, #374151) !important;
+            border: 1px solid var(--lsky-line, #d1d5db) !important;
+        }
+        .wf-bulk-primary { background: #3b82f6 !important; color: #ffffff !important; border-color: #3b82f6 !important; }
+        .wf-bulk-danger { background: #ef4444 !important; color: #ffffff !important; border-color: #ef4444 !important; }
+
+        .wf-sec {
+            background: var(--lsky-surface, #ffffff);
+            border: 1px solid var(--lsky-line, #e5e7eb);
+            border-radius: 10px;
+            box-shadow: 0 1px 2px rgba(0,0,0,.04);
+            overflow: hidden;
+        }
+        .wf-sec-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--lsky-surface, #ffffff);
+            border-bottom: 1px solid var(--lsky-line, #f3f4f6);
+        }
+        .wf-sec-left { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .wf-sec-title { font-size: 14px; font-weight: 600; color: var(--lsky-ink, #1f2937); line-height: 1.4; }
+        .wf-sec-badge {
+            font-size: 11px; padding: 2px 8px; border-radius: 9999px;
+            background: var(--lsky-surface-2, #f3f4f6); color: var(--lsky-ink-3, #6b7280); line-height: 1.4;
+        }
+        .wf-sec-right { display: flex; align-items: center; gap: 12px; }
+
+        .wf-card {
+            position: relative; overflow: hidden; border-radius: 8px;
+            background: var(--lsky-surface-2, #f9fafb);
+            border: 1px solid var(--lsky-line, #e5e7eb);
+            box-sizing: border-box;
+        }
+        .wf-card.wf-selected { outline: 3px solid #3b82f6 !important; outline-offset: -3px; }
+        .wf-card img { display: block; transition: transform .2s ease; }
+        .wf-card:hover img { transform: scale(1.03); }
+
+        .wf-bottom-mask {
+            position: absolute; left: 0; right: 0; bottom: 0; height: 68px; z-index: 2;
+            background: linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,.35) 55%, rgba(0,0,0,0) 100%);
+            display: flex; flex-direction: column; justify-content: flex-end;
+            padding: 8px 10px; pointer-events: none;
+        }
+        .wf-filename { color: #ffffff; font-size: 13px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wf-date { color: rgba(255,255,255,.85); font-size: 11px; line-height: 1.3; margin-top: 2px; }
+
+        .wf-check {
+            position: absolute; top: 8px; right: 8px; z-index: 5;
+            width: 24px; height: 24px; border-radius: 9999px;
+            background: rgba(255,255,255,.92) !important; border: 2px solid #9ca3af !important;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; opacity: 0; transition: opacity .15s ease;
+            box-shadow: 0 1px 4px rgba(0,0,0,.25);
+        }
+        .wf-card:hover .wf-check, .wf-card.wf-selected .wf-check { opacity: 1; }
+        .wf-card.wf-selected .wf-check { background: #3b82f6 !important; border-color: #3b82f6 !important; color: #ffffff !important; }
+        .wf-check i { font-size: 12px; color: transparent; }
+        .wf-card.wf-selected .wf-check i { color: #ffffff !important; }
+
+        .wf-top-actions {
+            position: absolute; top: 8px; left: 8px; z-index: 5;
+            display: flex; gap: 6px; opacity: 0; transition: opacity .15s ease;
+        }
+        .wf-card:hover .wf-top-actions { opacity: 1; }
+        .wf-btn {
+            font-size: 12px; line-height: 1; padding: 5px 9px; border-radius: 5px;
+            background: #ffffff !important; color: #111827 !important;
+            border: 1px solid rgba(0,0,0,.15) !important;
+            box-shadow: 0 1px 4px rgba(0,0,0,.28);
+            cursor: pointer; font-weight: 600;
+        }
+        .wf-btn:hover { background: #3b82f6 !important; color: #ffffff !important; border-color: #3b82f6 !important; }
+    </style>
+    @endpush
+    @push('scripts')
+    <script>
+    (function () {
+        const ALBUMS_URL = '{{ route('user.albums') }}';
+        const IMAGES_URL = '{{ route('user.images') }}';
+        const MOVE_URL   = '{{ route('user.images.movement') }}';
+        const DELETE_URL = '{{ route('user.images.delete') }}';
+        const $wfScroll  = $('#albums-waterfall-scroll');
+        const $wfRoot    = $('#albums-waterfall-root');
+        const $pills     = $('#album-pills');
+        const $bulkBar   = $('#wf-bulk-bar');
+        const $selCount  = $('#wf-selected-count');
+
+        let currentMode = 'grouped';
+        let wfViewers = [];
+        let cachedAlbums = [];
+        let selectedMap = new Map();
+
+        function updateBulkBar() {
+            const n = selectedMap.size;
+            if (n > 0 && currentMode === 'grouped') {
+                $selCount.text('已选 ' + n + ' 张');
+                $bulkBar.css('display', 'flex');
+            } else {
+                $bulkBar.hide();
+            }
+        }
+
+        function clearSelection() {
+            selectedMap.clear();
+            $('.wf-card.wf-selected').removeClass('wf-selected');
+            $('.wf-select-all-cb').each(function () { this.checked = false; this.indeterminate = false; });
+            updateBulkBar();
+        }
+
+        function copyText(text, label) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => toastr.success('已复制' + label));
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                toastr.success('已复制' + label);
+            }
+        }
+
+        function escapeHtml(s) {
+            return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            $('.album-tab-btn').removeClass('wf-tab-active');
+            $(`.album-tab-btn[data-mode="${mode}"]`).addClass('wf-tab-active');
+            if (mode === 'grouped') {
+                $('#images-scroll').hide();
+                $wfScroll.show();
+            } else {
+                $wfScroll.hide();
+                $('#images-scroll').show();
+                if (typeof $photos !== 'undefined' && $photos.justifiedGallery) {
+                    $photos.justifiedGallery('norewind');
+                }
+            }
+            updateBulkBar();
+        }
+
+        async function fetchAllAlbums() {
+            let albums = [], page = 1, lastPage = 1;
+            do {
+                const res = await axios.get(ALBUMS_URL, { params: { page } });
+                if (!res.data || !res.data.status) break;
+                const pager = res.data.data.albums;
+                albums = albums.concat(pager.data || []);
+                lastPage = pager.last_page || 1;
+                page++;
+            } while (page <= lastPage && page <= 10);
+            return albums;
+        }
+
+        async function fetchImages(params, maxPages = 5) {
+            let images = [], page = 1, lastPage = 1;
+            do {
+                const res = await axios.get(IMAGES_URL, { params: Object.assign({}, params, { page }) });
+                if (!res.data || !res.data.status) break;
+                const pager = res.data.data.images;
+                images = images.concat(pager.data || []);
+                lastPage = pager.last_page || 1;
+                page++;
+            } while (page <= lastPage && page <= maxPages);
+            return images;
+        }
+
+        function renderSection(secId, title, count, images, albumId) {
+            const selectAllCb = images.length
+                ? `<label class="wf-select-all-label" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--lsky-ink-2,#4b5563);cursor:pointer;user-select:none;"><input type="checkbox" class="wf-select-all-cb" style="width:15px;height:15px;cursor:pointer;accent-color:#3b82f6;"><span>全选本组</span></label>`
+                : '';
+            const manageBtn = albumId
+                ? `<button type="button" class="wf-manage" style="font-size:12px;color:#3b82f6;background:transparent !important;border:none;cursor:pointer;" data-album-id="${albumId}" data-album-name="${escapeHtml(title)}">管理此相册</button>`
+                : '';
+            const $sec = $(`
+                <section id="${secId}" class="wf-sec">
+                    <div class="wf-sec-header">
+                        <div class="wf-sec-left wf-toggle">
+                            <i class="fas fa-chevron-down text-ink-3 text-xs transition-transform"></i>
+                            <i class="fas fa-folder-open text-brand text-sm"></i>
+                            <span class="wf-sec-title">${escapeHtml(title)}</span>
+                            <span class="wf-sec-badge">${count} 张</span>
+                        </div>
+                        <div class="wf-sec-right">${selectAllCb}${manageBtn}</div>
+                    </div>
+                    <div class="wf-body" style="padding: 10px;">
+                        <div class="wf-jg"></div>
+                    </div>
+                </section>
+            `);
+
+            const $jg = $sec.find('.wf-jg');
+            if (!images.length) {
+                $jg.html('<div class="text-ink-3 text-xs py-6 text-center">暂无图片</div>');
+            } else {
+                const itemsHtml = images.map(img => {
+                    const name = escapeHtml(img.filename || img.origin_name || '');
+                    const date = escapeHtml(img.date || img.human_date || '');
+                    const url = escapeHtml(img.url || '');
+                    const thumb = escapeHtml(img.thumb_url || img.url || '');
+                    const md = escapeHtml('![' + (img.filename || '') + '](' + (img.url || '') + ')');
+                    return `
+                        <a href="javascript:void(0)" class="wf-card" data-id="${img.id}" data-size="${img.size || 0}" data-album-id="${albumId || 0}">
+                            <img alt="${name}" src="${thumb}" data-original="${url}" width="${img.width || 400}" height="${img.height || 300}" />
+                            <div class="wf-top-actions">
+                                <button type="button" class="wf-btn wf-copy-url" data-val="${url}">复制链接</button>
+                                <button type="button" class="wf-btn wf-copy-md" data-val="${md}">MD</button>
+                            </div>
+                            <button type="button" class="wf-check" title="勾选"><i class="fas fa-check"></i></button>
+                            <div class="wf-bottom-mask">
+                                <div class="wf-filename" title="${name}">${name}</div>
+                                <div class="wf-date">${date}</div>
+                            </div>
+                        </a>
+                    `;
+                }).join('');
+                $jg.html(itemsHtml);
+            }
+
+            $sec.find('.wf-toggle').on('click', function () {
+                $sec.find('.wf-body').slideToggle(150);
+                $(this).find('.fa-chevron-down').toggleClass('-rotate-90');
+            });
+
+            $sec.find('.wf-manage').on('click', function () {
+                const aid = $(this).data('album-id');
+                const aname = $(this).data('album-name');
+                setMode('native');
+                if (typeof selectedAlbum !== 'undefined' && typeof resetImages === 'function') {
+                    selectedAlbum.id = aid;
+                    selectedAlbum.name = aname;
+                    resetImages();
+                }
+            });
+
+            function syncSectionCheckbox() {
+                const $cards = $sec.find('.wf-card');
+                const selLen = $sec.find('.wf-card.wf-selected').length;
+                const cb = $sec.find('.wf-select-all-cb')[0];
+                if (!cb) return;
+                cb.checked = $cards.length > 0 && selLen === $cards.length;
+                cb.indeterminate = selLen > 0 && selLen < $cards.length;
+            }
+
+            $sec.find('.wf-select-all-cb').on('change', function (e) {
+                e.stopPropagation();
+                const checked = this.checked;
+                this.indeterminate = false;
+                $sec.find('.wf-card').each(function () {
+                    const $c = $(this);
+                    const id = $c.data('id');
+                    if (checked) {
+                        selectedMap.set(id, { id, size: Number($c.data('size') || 0), albumId: Number($c.data('album-id') || 0) });
+                        $c.addClass('wf-selected');
+                    } else {
+                        selectedMap.delete(id);
+                        $c.removeClass('wf-selected');
+                    }
+                });
+                updateBulkBar();
+            });
+
+            $sec.on('click', '.wf-check', function (e) {
+                e.preventDefault(); e.stopPropagation();
+                const $card = $(this).closest('.wf-card');
+                const id = $card.data('id');
+                if (selectedMap.has(id)) {
+                    selectedMap.delete(id);
+                    $card.removeClass('wf-selected');
+                } else {
+                    selectedMap.set(id, { id, size: Number($card.data('size') || 0), albumId: Number($card.data('album-id') || 0) });
+                    $card.addClass('wf-selected');
+                }
+                syncSectionCheckbox();
+                updateBulkBar();
+            });
+
+            $sec.on('click', '.wf-copy-url', function (e) {
+                e.preventDefault(); e.stopPropagation();
+                copyText($(this).data('val'), '直链');
+            });
+            $sec.on('click', '.wf-copy-md', function (e) {
+                e.preventDefault(); e.stopPropagation();
+                copyText($(this).data('val'), ' Markdown');
+            });
+
+            $wfRoot.append($sec);
+
+            if (images.length) {
+                $jg.justifiedGallery({
+                    rowHeight: 185,
+                    margins: 10,
+                    lastRow: 'nojustify',
+                    captions: false,
+                    waitThumbnailsLoad: false
+                });
+                if (typeof Viewer !== 'undefined') {
+                    wfViewers.push(new Viewer($jg[0], { url: 'data-original', transition: false }));
+                }
+            }
+        }
+
+        async function loadGroupedWaterfall() {
+            wfViewers.forEach(v => { try { v.destroy(); } catch (e) {} });
+            wfViewers = [];
+            clearSelection();
+            $wfRoot.html('<div class="text-center text-ink-3 py-12 text-sm">正在加载相册瀑布流...</div>');
+            $pills.empty();
+
+            try {
+                const [albums, allImages] = await Promise.all([
+                    fetchAllAlbums(),
+                    fetchImages({}, 5)
+                ]);
+                cachedAlbums = albums;
+
+                $wfRoot.empty();
+                const seenIds = new Set();
+
+                albums.forEach(a => {
+                    const $pill = $(`<button type="button" class="wf-pill-btn"><i class="far fa-folder wf-icon text-brand"></i>${escapeHtml(a.name)} (${a.image_num || 0})</button>`);
+                    $pill.on('click', () => {
+                        if (currentMode !== 'grouped') setMode('grouped');
+                        const el = document.getElementById('wf-album-' + a.id);
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                    $pills.append($pill);
+                });
+
+                const albumImageLists = await Promise.all(albums.map(a => fetchImages({ album_id: a.id }, 5)));
+                albums.forEach((a, idx) => {
+                    const imgs = albumImageLists[idx] || [];
+                    imgs.forEach(img => seenIds.add(img.id));
+                    renderSection('wf-album-' + a.id, a.name, a.image_num || imgs.length, imgs, a.id);
+                });
+
+                const uncategorized = allImages.filter(img => !seenIds.has(img.id));
+                if (uncategorized.length > 0 || albums.length === 0) {
+                    const label = albums.length === 0 ? '全部图片（点击左上角「相册」可新建分类）' : '未归类图片';
+                    renderSection('wf-album-uncategorized', label, uncategorized.length, uncategorized, 0);
+                }
+            } catch (err) {
+                console.error(err);
+                $wfRoot.html('<div class="text-center text-danger py-12 text-sm">加载失败，请刷新重试</div>');
+            }
+        }
+
+        $('#wf-bulk-clear').on('click', clearSelection);
+
+        $('#wf-bulk-move').on('click', function () {
+            if (!selectedMap.size) return;
+            if (!cachedAlbums.length) {
+                toastr.warning('请先点击左上角「相册」创建一个相册');
+                return;
+            }
+            const inputOptions = {};
+            cachedAlbums.forEach(a => { inputOptions[a.id] = `${a.name} (${a.image_num || 0} 张)`; });
+            Swal.fire({
+                title: `移动 ${selectedMap.size} 张图片到相册`,
+                input: 'select',
+                inputOptions,
+                showCancelButton: true,
+                confirmButtonText: '确认移动',
+                cancelButtonText: '取消',
+            }).then(result => {
+                if (!result.isConfirmed || !result.value) return;
+                const ids = Array.from(selectedMap.keys());
+                axios.put(MOVE_URL, {
+                    selected: ids,
+                    id: Number(result.value),
+                    album_id: 0,
+                }).then(res => {
+                    if (res.data && res.data.status) {
+                        toastr.success(res.data.message || '移动成功');
+                        loadGroupedWaterfall();
+                    } else {
+                        toastr.error((res.data && res.data.message) || '移动失败');
+                    }
+                });
+            });
+        });
+
+        $('#wf-bulk-delete').on('click', function () {
+            if (!selectedMap.size) return;
+            Swal.fire({
+                title: `确认删除选中的 ${selectedMap.size} 张图片？`,
+                text: '删除后不可恢复，记录和文件将同时删除',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: '确认删除',
+                cancelButtonText: '取消',
+            }).then(result => {
+                if (!result.isConfirmed) return;
+                const ids = Array.from(selectedMap.keys());
+                let totalSize = 0;
+                selectedMap.forEach(v => { totalSize += v.size; });
+                axios.delete(DELETE_URL, { data: ids }).then(res => {
+                    if (res.data && res.data.status) {
+                        if (typeof utils !== 'undefined' && utils.setCapacityProgress) {
+                            utils.setCapacityProgress(-totalSize);
+                        }
+                        toastr.success(res.data.message || '删除成功');
+                        loadGroupedWaterfall();
+                    } else {
+                        toastr.error((res.data && res.data.message) || '删除失败');
+                    }
+                });
+            });
+        });
+
+        $('.album-tab-btn').on('click', function () {
+            const mode = $(this).data('mode');
+            setMode(mode);
+            if (mode === 'grouped') loadGroupedWaterfall();
+        });
+
+        $(function () {
+            setMode('grouped');
+            loadGroupedWaterfall();
+        });
+    })();
+    </script>
     @endpush
 </x-app-layout>
