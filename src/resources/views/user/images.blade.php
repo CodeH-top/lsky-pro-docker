@@ -474,7 +474,7 @@
 
 <x-app-layout>
     {{-- 整页滚动后工具栏要吸在固定顶栏下面（top-14 = 56px），否则一滚就没了 --}}
-    <div class="sticky top-14 flex justify-between items-center px-2 py-2 z-[3] left-0 right-0 bg-surface border-solid border-b">
+    <div class="sticky top-14 flex justify-between items-center px-2 py-2 z-[3] left-0 right-0 bg-surface border-solid border-b border-line">
         <div class="space-x-2 flex justify-between items-center">
             <a class="whitespace-nowrap text-sm py-2 px-3 hover:bg-surface-3 rounded text-ink" href="javascript:getAlbums()"><i class="fas fa-bars text-brand"></i> 相册</a>
             {{-- 这排 7 项一行约需 1000px 布局宽（≈1360px 窗口），lg(1126px) 会把文字挤成两行，
@@ -4053,59 +4053,59 @@
         .wf-tab-btn {
             flex-shrink: 0; display: inline-flex; align-items: center;
             padding: 5px 12px; border-radius: 9999px; font-size: 13px; cursor: pointer;
-            background: var(--lsky-surface-2, #f3f4f6) !important;
-            color: var(--lsky-ink-2, #374151) !important;
-            border: 1px solid var(--lsky-line, #d1d5db) !important;
+            background: var(--lsky-surface-2) !important;
+            color: var(--lsky-text-2) !important;
+            border: 1px solid var(--lsky-border-2) !important;
             transition: all .15s ease;
         }
-        .wf-tab-btn:hover { opacity: .9; }
+        .wf-tab-btn:hover { color: var(--lsky-text) !important; background: var(--lsky-surface-3) !important; }
         .wf-tab-btn.wf-tab-active {
-            background: #3b82f6 !important; color: #ffffff !important; border-color: #3b82f6 !important;
+            background: var(--lsky-accent) !important; color: #ffffff !important; border-color: var(--lsky-accent) !important;
             font-weight: 500; box-shadow: 0 1px 3px rgba(59,130,246,.3);
         }
         .wf-pill-btn {
             flex-shrink: 0; display: inline-flex; align-items: center;
             padding: 4px 10px; border-radius: 9999px; font-size: 12px; cursor: pointer;
-            background: var(--lsky-surface-2, #ffffff) !important;
-            color: var(--lsky-ink-2, #374151) !important;
-            border: 1px solid var(--lsky-line, #e5e7eb) !important;
+            background: var(--lsky-surface-2) !important;
+            color: var(--lsky-text-2) !important;
+            border: 1px solid var(--lsky-border) !important;
         }
-        .wf-pill-btn:hover { border-color: #60a5fa !important; color: #3b82f6 !important; }
+        .wf-pill-btn:hover { border-color: var(--lsky-accent) !important; color: var(--lsky-accent) !important; }
         .wf-bulk-btn {
             display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 6px;
             font-size: 12px; cursor: pointer;
-            background: var(--lsky-surface-2, #ffffff) !important;
-            color: var(--lsky-ink, #374151) !important;
-            border: 1px solid var(--lsky-line, #d1d5db) !important;
+            background: var(--lsky-surface-2) !important;
+            color: var(--lsky-text) !important;
+            border: 1px solid var(--lsky-border-2) !important;
         }
-        .wf-bulk-primary { background: #3b82f6 !important; color: #ffffff !important; border-color: #3b82f6 !important; }
-        .wf-bulk-danger { background: #ef4444 !important; color: #ffffff !important; border-color: #ef4444 !important; }
+        .wf-bulk-primary { background: var(--lsky-accent) !important; color: #ffffff !important; border-color: var(--lsky-accent) !important; }
+        .wf-bulk-danger { background: var(--lsky-danger-btn) !important; color: #ffffff !important; border-color: var(--lsky-danger-btn) !important; }
 
         .wf-sec {
-            background: var(--lsky-surface, #ffffff);
-            border: 1px solid var(--lsky-line, #e5e7eb);
+            background: var(--lsky-surface);
+            border: 1px solid var(--lsky-border);
             border-radius: 10px;
-            box-shadow: 0 1px 2px rgba(0,0,0,.04);
+            box-shadow: var(--lsky-shadow-card);
             overflow: hidden;
         }
         .wf-sec-header {
             display: flex; align-items: center; justify-content: space-between;
             padding: 12px 16px;
-            background: var(--lsky-surface, #ffffff);
-            border-bottom: 1px solid var(--lsky-line, #f3f4f6);
+            background: var(--lsky-surface);
+            border-bottom: 1px solid var(--lsky-border);
         }
         .wf-sec-left { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-        .wf-sec-title { font-size: 14px; font-weight: 600; color: var(--lsky-ink, #1f2937); line-height: 1.4; }
+        .wf-sec-title { font-size: 14px; font-weight: 600; color: var(--lsky-text); line-height: 1.4; }
         .wf-sec-badge {
             font-size: 11px; padding: 2px 8px; border-radius: 9999px;
-            background: var(--lsky-surface-2, #f3f4f6); color: var(--lsky-ink-3, #6b7280); line-height: 1.4;
+            background: var(--lsky-surface-3); color: var(--lsky-text-2); line-height: 1.4;
         }
         .wf-sec-right { display: flex; align-items: center; gap: 12px; }
 
         .wf-card {
             position: relative; overflow: hidden; border-radius: 8px;
-            background: var(--lsky-surface-2, #f9fafb);
-            border: 1px solid var(--lsky-line, #e5e7eb);
+            background: var(--lsky-surface-2);
+            border: 1px solid var(--lsky-border);
             box-sizing: border-box;
         }
         .wf-card.wf-selected { outline: 3px solid #3b82f6 !important; outline-offset: -3px; }
@@ -4249,7 +4249,7 @@
 
         function renderSection(secId, title, count, images, albumId) {
             const selectAllCb = images.length
-                ? `<label class="wf-select-all-label" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--lsky-ink-2,#4b5563);cursor:pointer;user-select:none;"><input type="checkbox" class="wf-select-all-cb" style="width:15px;height:15px;cursor:pointer;accent-color:#3b82f6;"><span>全选本组</span></label>`
+                ? `<label class="wf-select-all-label" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--lsky-text-2);cursor:pointer;user-select:none;"><input type="checkbox" class="wf-select-all-cb" style="width:15px;height:15px;cursor:pointer;accent-color:var(--lsky-accent);"><span>全选本组</span></label>`
                 : '';
             const manageBtn = albumId
                 ? `<button type="button" class="wf-manage" style="font-size:12px;color:#3b82f6;background:transparent !important;border:none;cursor:pointer;" data-album-id="${albumId}" data-album-name="${escapeHtml(title)}">管理此相册</button>`
